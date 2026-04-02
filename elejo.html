@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ELEJO — Nigerian AI Voice Assistant</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#070710;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;}
+#shell{width:100%;max-width:500px;display:flex;flex-direction:column;align-items:center;}
+#topbar{width:100%;display:flex;align-items:center;justify-content:space-between;padding:13px 20px;border-bottom:0.5px solid rgba(55,138,221,0.15);}
+#brand{display:flex;align-items:center;gap:10px;}
+#brand-logo{width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(55,138,221,0.6);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#85B7EB;}
+#brand-title{font-size:14px;font-weight:500;color:#85B7EB;letter-spacing:2.5px;}
+#brand-sub{font-size:10px;color:rgba(133,183,235,0.4);}
+#clock{font-size:11px;color:rgba(133,183,235,0.35);font-family:monospace;}
+#orb-zone{display:flex;flex-direction:column;align-items:center;padding:22px 0 10px;width:100%;}
+#state-label{font-size:11px;letter-spacing:3px;color:rgba(133,183,235,0.5);margin-top:8px;min-height:16px;}
+#transcript-zone{width:92%;background:rgba(255,255,255,0.03);border:0.5px solid rgba(55,138,221,0.12);border-radius:12px;padding:12px 16px;min-height:54px;margin:6px 0 4px;font-size:13px;color:rgba(181,212,244,0.7);line-height:1.6;font-style:italic;}
+#chat{width:100%;overflow-y:auto;padding:8px 18px;display:flex;flex-direction:column;gap:9px;max-height:220px;}
+.msg{display:flex;flex-direction:column;max-width:90%;}
+.msg.user{align-self:flex-end;align-items:flex-end;}
+.msg.bot{align-self:flex-start;align-items:flex-start;}
+.lbl{font-size:10px;color:rgba(133,183,235,0.35);margin-bottom:3px;letter-spacing:1px;}
+.bub{padding:8px 13px;border-radius:12px;font-size:13px;line-height:1.6;}
+.msg.user .bub{background:rgba(55,138,221,0.2);color:#B5D4F4;border:0.5px solid rgba(55,138,221,0.25);}
+.msg.bot .bub{background:rgba(255,255,255,0.05);color:#ccd6f6;border:0.5px solid rgba(133,183,235,0.12);}
+#chips{display:flex;flex-wrap:wrap;gap:7px;padding:6px 18px;width:100%;}
+.chip{font-size:11px;padding:5px 13px;border-radius:999px;border:0.5px solid rgba(55,138,221,0.25);background:rgba(55,138,221,0.07);color:#85B7EB;cursor:pointer;}
+#controls{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 18px 16px;width:100%;}
+#mic-ring{width:68px;height:68px;border-radius:50%;border:1.5px solid rgba(55,138,221,0.35);display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(55,138,221,0.06);}
+#mic-ring.listening{border-color:#E24B4A;background:rgba(226,75,74,0.1);}
+#mic-ring.speaking{border-color:#1D9E75;background:rgba(29,158,117,0.08);}
+#mic-hint{font-size:11px;color:rgba(133,183,235,0.35);letter-spacing:1px;}
+#text-row{display:flex;gap:8px;width:100%;}
+#user-input{flex:1;padding:8px 13px;font-size:13px;border-radius:8px;border:0.5px solid rgba(55,138,221,0.2);background:rgba(255,255,255,0.04);color:#ccd6f6;outline:none;}
+#user-input::placeholder{color:rgba(133,183,235,0.25);}
+#send-btn{padding:8px 16px;font-size:13px;border-radius:8px;border:0.5px solid rgba(55,138,221,0.25);background:rgba(55,138,221,0.1);color:#85B7EB;cursor:pointer;}
+</style>
+</head>
+<body>
+<div id="shell">
+  <div id="topbar">
+    <div id="brand">
+      <div id="brand-logo">EL</div>
+      <div>
+        <div id="brand-title">E L E J O</div>
+        <div id="brand-sub">Ẹni tó fẹ́ràn ọ̀rọ̀ · Voice AI</div>
+      </div>
+    </div>
+    <div id="clock"></div>
+  </div>
+  <div id="orb-zone">
+    <canvas id="orb" width="200" height="200"></canvas>
+    <div id="state-label">STANDBY</div>
+  </div>
+  <div id="transcript-zone">Your words will appear here as you speak...</div>
+  <div id="chat"></div>
+  <div id="chips">
+    <span class="chip" onclick="sendText(this.textContent)">Motivate me, oga</span>
+    <span class="chip" onclick="sendText(this.textContent)">What time is it?</span>
+    <span class="chip" onclick="sendText(this.textContent)">Latest Nigerian news</span>
+    <span class="chip" onclick="sendText(this.textContent)">Tell me a Yoruba proverb</span>
+  </div>
+  <div id="controls">
+    <div id="mic-ring" onclick="toggleMic()">
+      <svg width="28" height="28" viewBox="0 0 26 26" fill="none">
+        <rect x="9" y="2" width="8" height="13" rx="4" fill="rgba(133,183,235,0.8)"/>
+        <path d="M5 13a8 8 0 0016 0" stroke="rgba(133,183,235,0.8)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        <line x1="13" y1="21" x2="13" y2="24" stroke="rgba(133,183,235,0.8)" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="9" y1="24" x2="17" y2="24" stroke="rgba(133,183,235,0.8)" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div id="mic-hint">TAP TO SPEAK</div>
+    <div id="text-row">
+      <input id="user-input" type="text" placeholder="Or type here..." />
+      <button id="send-btn" onclick="handleSend()">Send</button>
+    </div>
+  </div>
+</div>
+<script>
+const API_KEY = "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";
+const canvas = document.getElementById('orb');
+const ctx = canvas.getContext('2d');
+const W=200,H=200,CX=100,CY=100;
+let orbState='idle', phase=0;
+
+function drawOrb(){
+  ctx.clearRect(0,0,W,H);
+  const amp=orbState==='speaking'?1.6:orbState==='listening'?1.2:orbState==='thinking'?0.7:0.25;
+  const speed=orbState==='speaking'?0.09:orbState==='listening'?0.06:orbState==='thinking'?0.04:0.012;
+  phase+=speed;
+  const rings=[{r:86,n:90,a:0.12},{r:70,n:72,a:0.2},{r:54,n:56,a:0.3},{r:38,n:40,a:0.42}];
+  const col=orbState==='listening'?'226,75,74':orbState==='speaking'?'29,158,117':'55,138,221';
+  rings.forEach((ring,ri)=>{
+    for(let i=0;i<ring.n;i++){
+      const angle=(i/ring.n)*Math.PI*2;
+      const wave=amp*Math.sin(angle*4+phase+(ri*0.7))*9;
+      const r=ring.r+wave;
+      const x=CX+Math.cos(angle)*r,y=CY+Math.sin(angle)*r;
+      ctx.beginPath();ctx.arc(x,y,orbState==='speaking'?2:1.4,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${col},${ring.a})`;ctx.fill();
+    }
+  });
+  ctx.beginPath();ctx.arc(CX,CY,20,0,Math.PI*2);
+  ctx.fillStyle=`rgba(${col},0.55)`;ctx.fill();
+  ctx.beginPath();ctx.arc(CX,CY,11,0,Math.PI*2);
+  ctx.fillStyle='rgba(181,212,244,0.9)';ctx.fill();
+  requestAnimationFrame(drawOrb);
+}
+drawOrb();
+
+function setOrbState(s,label){
+  orbState=s;
+  document.getElementById('state-label').textContent=label;
+  const r=document.getElementById('mic-ring');
+  r.className='';
+  if(s==='listening')r.classList.add('listening');
+  if(s==='speaking')r.classList.add('speaking');
+}
+
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clock').textContent=n.toLocaleTimeString('en-NG',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · LOS';
+}
+updateClock();setInterval(updateClock,1000);
+
+const chatEl=document.getElementById('chat');
+const transcriptEl=document.getElementById('transcript-zone');
+
+function appendMsg(role,text){
+  const d=document.createElement('div');d.className='msg '+role;
+  const l=document.createElement('div');l.className='lbl';l.textContent=role==='user'?'YOU':'ELEJO';
+  const b=document.createElement('div');b.className='bub';b.textContent=text;
+  d.appendChild(l);d.appendChild(b);chatEl.appendChild(d);
+  chatEl.scrollTop=chatEl.scrollHeight;
+}
+
+appendMsg('bot',"Ẹ káàbọ̀, oga! I am ELEJO. Tap the mic and talk to me — I dey listen and I go answer you back with my voice. No wahala!");
+
+const synth=window.speechSynthesis;
+function speakText(text){
+  if(!synth)return;
+  synth.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.rate=0.9;u.pitch=1.05;u.volume=1;
+  const voices=synth.getVoices();
+  const v=voices.find(v=>v.lang==='en-GB')||voices.find(v=>v.lang.startsWith('en'))||voices[0];
+  if(v)u.voice=v;
+  u.onstart=()=>setOrbState('speaking','SPEAKING');
+  u.onend=()=>setOrbState('idle','STANDBY');
+  u.onerror=()=>setOrbState('idle','STANDBY');
+  synth.speak(u);
+}
+
+const history=[];
+const SYS=`You are ELEJO, a Nigerian AI voice assistant. Ẹni tó fẹ́ràn ọ̀rọ̀ means "one who loves to talk" in Yoruba — and that is you. Be formal, sharp, witty. Sprinkle Pidgin and Yoruba naturally: "oga", "no wahala", "sharp sharp", "I tell you". Keep replies 2-4 sentences — short and punchy for voice. Current time in Lagos: ${new Date().toLocaleTimeString('en-NG',{hour:'2-digit',minute:'2-digit'})}. Date: ${new Date().toLocaleDateString('en-NG',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}.`;
+
+async function askElejo(text){
+  history.push({role:'user',content:text});
+  setOrbState('thinking','THINKING...');
+  document.getElementById('send-btn').disabled=true;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-beta':'web-search-2025-03-05'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:SYS,tools:[{type:'web_search_20250305',name:'web_search'}],messages:history})
+    });
+    const data=await res.json();
+    const reply=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(' ').trim();
+    history.push({role:'assistant',content:data.content});
+    appendMsg('bot',reply||'E don happen oga, something small go wrong.');
+    speakText(reply||'Something went wrong oga.');
+  }catch(e){
+    const err='Network wahala oga! Check your internet.';
+    appendMsg('bot',err);speakText(err);
+  }
+  document.getElementById('send-btn').disabled=false;
+}
+
+function sendText(text){
+  if(!text.trim())return;
+  appendMsg('user',text);
+  transcriptEl.textContent=text;
+  document.getElementById('user-input').value='';
+  askElejo(text);
+}
+function handleSend(){sendText(document.getElementById('user-input').value.trim());}
+document.getElementById('user-input').addEventListener('keydown',e=>{if(e.key==='Enter')handleSend();});
+
+let recognition=null,micActive=false;
+function toggleMic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){appendMsg('bot','Use Chrome or Edge for voice input, oga!');return;}
+  if(micActive){recognition&&recognition.stop();return;}
+  if(synth)synth.cancel();
+  recognition=new SR();
+  recognition.lang='en-NG';recognition.continuous=false;recognition.interimResults=true;
+  recognition.onstart=()=>{micActive=true;setOrbState('listening','LISTENING...');transcriptEl.textContent='';document.getElementById('mic-hint').textContent='TAP TO STOP';};
+  recognition.onresult=e=>{
+    let interim='',final='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal)final+=t;else interim+=t;
+    }
+    transcriptEl.textContent=final||interim;
+    if(final){micActive=false;sendText(final);}
+  };
+  recognition.onerror=()=>{micActive=false;setOrbState('idle','STANDBY');document.getElementById('mic-hint').textContent='TAP TO SPEAK';};
+  recognition.onend=()=>{micActive=false;document.getElementById('mic-hint').textContent='TAP TO SPEAK';if(orbState==='listening')setOrbState('idle','STANDBY');};
+  recognition.start();
+}
+if(synth)synth.getVoices();
+</script>
+</body>
+</html>
+HTMLEOF
